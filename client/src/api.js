@@ -1,10 +1,18 @@
 const ADMIN_KEY = 'ec_admin_token';
+const ADMIN_EMAIL = 'ec_admin_email';
 const SCANNER_KEY = 'ec_scanner_session';
 
 export const adminSession = {
   get: () => localStorage.getItem(ADMIN_KEY),
-  set: (t) => localStorage.setItem(ADMIN_KEY, t),
-  clear: () => localStorage.removeItem(ADMIN_KEY),
+  email: () => localStorage.getItem(ADMIN_EMAIL),
+  set: (t, email) => {
+    localStorage.setItem(ADMIN_KEY, t);
+    localStorage.setItem(ADMIN_EMAIL, email || '');
+  },
+  clear: () => {
+    localStorage.removeItem(ADMIN_KEY);
+    localStorage.removeItem(ADMIN_EMAIL);
+  },
 };
 
 export const scannerSession = {

@@ -364,7 +364,7 @@ export default function EventDetail() {
       {modal?.type === 'qr' && (
         <Modal icon={QrCode} title="Invitation ID" onClose={() => setModal(null)}>
           <div className="text-center">
-            <div className="mx-auto grid place-items-center rounded-2xl bg-mist-50 py-4 [&>svg]:rounded-xl [&>svg]:bg-white [&>svg]:shadow-sm"><QRCodeSVG value={modal.guest.code} size={200} marginSize={2} /></div>
+            <div className="guest-qr mx-auto grid place-items-center rounded-2xl bg-mist-50 py-4 [&>svg]:rounded-xl [&>svg]:bg-white [&>svg]:shadow-sm"><QRCodeSVG value={modal.guest.code} size={200} marginSize={2} /></div>
             <p className="mt-3 font-mono text-3xl font-bold tracking-widest">{modal.guest.code}</p>
             <p className="mt-1 font-medium">{modal.guest.full_name}</p>
             <p className="mt-1 text-xs font-bold uppercase tracking-widest text-teal-dark">{modal.guest.card_type === 'double' ? 'Double card · admits 2' : 'Single card · admits 1'}</p>

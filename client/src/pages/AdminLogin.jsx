@@ -20,7 +20,7 @@ export default function AdminLogin() {
     setBusy(true); setError('');
     try {
       const r = await api.post('/admin/login', { email, password });
-      adminSession.set(r.token);
+      adminSession.set(r.token, r.email);
       nav('/admin', { replace: true });
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   };

@@ -1,6 +1,7 @@
+import { useLayoutEffect, useState } from "react";
 import { Link, useMatch, useNavigate, useParams } from "react-router-dom";
 import { adminSession } from "../api.js";
-import { CircleUserRound, ChevronDown, CalendarDays } from "lucide-react";
+import { Moon, Sun, ChevronDown, CalendarDays } from "lucide-react";
 import { Dropdown } from "./UI.jsx";
 import Brand from "./Brand.jsx";
 import { BackLink, LogoutButton, NavIcon } from "./Navigation.jsx";
@@ -50,6 +51,12 @@ function AdminNavigation({ eventName }) {
 
 export default function AdminLayout({ children, eventName }) {
   const nav = useNavigate();
+  const email = adminSession.email();
+  const [dark, setDark] = useState(() => localStorage.getItem('admin-theme') === 'dark');
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('admin-dark', dark);
+    return () => document.documentElement.classList.remove('admin-dark');
+  }, [dark]);
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-mist bg-white/95 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur print:hidden">
@@ -58,8 +65,18 @@ export default function AdminLayout({ children, eventName }) {
             <Brand compact />
           </Link>
           <AdminNavigation eventName={eventName} />
-          <Dropdown trigger={<><CircleUserRound size={20} /><span className="sr-only sm:not-sr-only">Admin</span><ChevronDown size={14} /></>}>
+          <Dropdown trigger={<><span aria-hidden="true" className="grid size-6 place-items-center rounded-full bg-teal-light text-xs font-bold uppercase text-teal-dark">{email?.[0] || "A"}</span><span className="sr-only sm:not-sr-only">Admin</span><ChevronDown size={14} /></>}>
+            <div className="account-info">
+              <strong>Administrator</strong>
+              {email && <span className="block break-all text-xs text-steel">{email}</span>}
+            </div>
             <Link to="/admin"><CalendarDays />My events</Link>
+            <button onClick={() => {
+              localStorage.setItem('admin-theme', dark ? 'light' : 'dark');
+              setDark(!dark);
+            }}>
+              {dark ? <Sun /> : <Moon />}{dark ? 'Light mode' : 'Dark mode'}
+            </button>
             <LogoutButton onClick={() => {
               adminSession.clear();
               nav("/admin/login", { replace: true });

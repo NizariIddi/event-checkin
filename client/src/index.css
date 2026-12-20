@@ -273,3 +273,45 @@ details[open] summary svg:last-child { transform: rotate(180deg); }
   .scan-result { animation: confirm-entry .32s ease-out; }
   @keyframes confirm-entry { from { opacity: 0; transform: scale(.7); } 75% { transform: scale(1.06); } }
 }
+
+.dropdown .account-info {
+  @apply mb-1 block rounded-none border-b border-mist px-3 py-3 hover:bg-transparent;
+}
+@media screen {
+  html.admin-dark {
+    color-scheme: dark;
+    --surface: #162935;
+    --raised: #213a47;
+    --edge-color: #334b59;
+    --foreground: #ebf3f8;
+    --muted: #b2c6d1;
+    --accent: #7ee2ca;
+  }
+  .admin-dark body, .admin-dark .bg-mist-50, .admin-dark .guest-row td:last-child { background-color: #0e1d27; }
+  .admin-dark body, .admin-dark :is(.text-ink, .btn-secondary, .input, .popup, .dropdown, .popup-content, select, dialog) { color: var(--foreground); }
+  .admin-dark :is(.card, .popup, .dropdown, .btn-secondary, .input, .bg-white, dialog, .editor-footer),
+  .admin-dark header[class*="bg-white"] { background-color: var(--surface); }
+  .admin-dark :is(.bg-mist-100, .bg-mist, .editor-tools, .btn-secondary:hover, .dropdown > button:hover, .dropdown > a:hover, .guest-row:hover, .nav-action:hover, .hover\:bg-mist-100:hover, .hover\:bg-white:hover) { background-color: var(--raised); }
+  .admin-dark :is(.border-mist, .border-mist-300, .card, .dropdown, .input, .btn-secondary, .guest-row, .divide-mist > *) { border-color: var(--edge-color); }
+  .admin-dark .input:focus, .admin-dark .event-card:hover { border-color: var(--accent); }
+  .admin-dark :is(.text-steel, .text-steel-dark, .text-ink-soft, .label, .popup-heading .tool) { color: var(--muted); }
+  .admin-dark .input::placeholder { color: #8aa5b5; }
+  .admin-dark :is(.text-teal-dark, .text-teal, .dropdown svg, .guest-row td:last-child > button) { color: var(--accent); }
+  .admin-dark :is(.bg-teal-light, .bg-sky-light, .hover\:bg-teal-light:hover) { background-color: #204744; }
+  .admin-dark .text-ok { color: #77deb2; }
+  .admin-dark .bg-ok-light { background-color: #154338; }
+  .admin-dark .text-bad { color: #ffa5a5; }
+  .admin-dark :is(.bg-bad-light, .hover\:bg-bad-light:hover) { background-color: #522e38; }
+  .admin-dark .text-amber-700 { color: #ffd68a; }
+  .admin-dark .bg-warn-light { background-color: #554024; }
+  .admin-dark .bg-ink { background-color: #285b67; }
+  .admin-dark .editor-stage { background-color: #0e1d27; background-image: radial-gradient(#344855 .8px, transparent .9px); }
+  .admin-dark .editor-stage > div > button.group { background: var(--surface); }
+  .admin-dark .qr-guide, .admin-dark .guest-qr svg { background-color: white; color-scheme: light; }
+  .admin-dark .event-cover time { background-color: #fff; color: #142b38; }
+  .admin-dark .guest-row[data-recent="true"] { background-color: #143939; }
+  .admin-dark .editor-stage [data-guides] { background-color: white; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
+}
