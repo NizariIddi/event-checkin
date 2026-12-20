@@ -241,3 +241,11 @@ details[open] summary svg:last-child { transform: rotate(180deg); }
   .guest-row td:nth-child(2), .guest-row td:nth-child(5) { min-width: 6rem; }
   .guest-row td:nth-child(8) { min-width: 8rem; }
 }
+
+.popup-editor[data-expanded="true"] { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+.popup-heading .tool { @apply size-10 shrink-0 place-items-center rounded-xl text-steel hover:bg-mist-100; }
+@media (max-width: 380px) {
+  .editor-tools { padding-inline: 4px; gap: 2px; }
+  .editor-tools .tool { width: 32px; }
+  .editor-tools button[aria-pressed] { padding-inline: 4px; gap: 4px; }
+}

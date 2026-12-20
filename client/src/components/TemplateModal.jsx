@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { ArrowDown, ArrowUp, ArrowLeft, ArrowRight, Check, Eye, EyeOff, ImagePlus, LayoutTemplate, LoaderCircle, Minus, Plus, QrCode, RotateCcw, Type, Upload } from 'lucide-react';
+import { Undo2, Redo2, Maximize, Minimize, ArrowDown, ArrowUp, ArrowLeft, ArrowRight, Check, Eye, EyeOff, ImagePlus, LayoutTemplate, LoaderCircle, Minus, Plus, QrCode, RotateCcw, Type, Upload } from 'lucide-react';
 import { api, fetchBlobUrl } from '../api.js';
 import Modal from './Modal.jsx';
 import { useFeedback } from './UI.jsx';
@@ -57,6 +57,47 @@ function fontCssUrl(family, variant) {
   return `https://fonts.googleapis.com/css2?${query.toString()}`;
 }
 
+function useLayoutHistory(initial) {
+  const [history, setHistory] = useState({ current: initial, past: [], future: [] });
+  const setForm = useCallback((update, gesture) => {
+    setHistory(prev => {
+      const current = update(prev.current);
+      if (Object.keys(current).every(key => current[key] === prev.current[key])) return prev;
+      const continuing = gesture && gesture === prev.gesture;
+      const past = continuing ? prev.past : [...prev.past.slice(-49), prev.current];
+      return { current, past, future: [], gesture };
+    });
+  }, []);
+  function initialize(update) {
+    setHistory(prev => ({ current: update(prev.current), past: [], future: [] }));
+  }
+  function step(back) {
+    const from = back ? 'past' : 'future';
+    const to = back ? 'future' : 'past';
+    if (!history[from].length) return;
+    const current = history[from].at(-1);
+    setHistory({ current, [from]: history[from].slice(0,-1), [to]: [...history[to], history.current] });
+    return current;
+  }
+  return { form: history.current, setForm, initialize, step, canUndo: !!history.past.length, canRedo: !!history.future.length };
+}
+
+function Coordinate({ axis, value, onMove }) {
+  const [draft, setDraft] = useState(null);
+  return (
+    <label className="flex min-w-0 items-center rounded-xl border border-mist-300 pl-3 text-xs font-semibold text-steel focus-within:border-teal">
+      {axis}
+      <input type="number" step="any" aria-label={axis + ' position'} className="min-h-11 w-full rounded-xl bg-transparent px-2 text-base text-ink outline-none"
+        value={draft ?? Math.round(value)} onChange={e => setDraft(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+        onBlur={() => {
+          if (draft !== null && draft !== '') onMove(Number(draft) - value);
+          setDraft(null);
+        }} />
+    </label>
+  );
+}
+
 export default function TemplateModal({ event, onClose, onSave, onReset }) {
   const { ask } = useFeedback();
   const [layer, setLayer] = useState('name');
@@ -74,7 +115,10 @@ export default function TemplateModal({ event, onClose, onSave, onReset }) {
     qr_y: event?.card_qr_y ?? 1250,
     qr_size: event?.card_qr_size ?? 165,
   };
-  const [form, setForm] = useState(defaults);
+  const { form, setForm, initialize, step, canUndo, canRedo } = useLayoutHistory(defaults);
+  const [sample, setSample] = useState('Guest Name');
+  const [expanded, setExpanded] = useState(false);
+  const [alignment, setAlignment] = useState(null);
   const [colorHexInput, setColorHexInput] = useState(defaults.name_color);
   const [file, setFile] = useState(null);
   const [templateUrl, setTemplateUrl] = useState('');
@@ -188,11 +232,11 @@ export default function TemplateModal({ event, onClose, onSave, onReset }) {
     if (hasLayout && defaults.name_x + defaults.name_width / 2 <= w && defaults.name_y <= h &&
         defaults.qr_x + defaults.qr_size <= w && defaults.qr_y + defaults.qr_size <= h) return;
     if (!hasLayout && w === 1191 && h === 1677) {
-      setForm(current => ({ ...current, name_x: 623, name_y: 508, name_width: 600, name_font_size: 48,
+      initialize(current => ({ ...current, name_x: 623, name_y: 508, name_width: 600, name_font_size: 48,
         qr_x: 549, qr_y: 1250, qr_size: 165 }));
       return;
     }
-    setForm((current) => ({
+    initialize((current) => ({
       ...current,
       name_x: w * 0.5,
       name_y: h * 0.28,
@@ -259,21 +303,25 @@ export default function TemplateModal({ event, onClose, onSave, onReset }) {
       const dx = (e.clientX - drag.startX) * previewSize.naturalWidth / rect.width;
       const dy = (e.clientY - drag.startY) * previewSize.naturalHeight / rect.height;
       const { initial, type } = drag;
+      if (type === 'name' || type === 'qr') {
+        const name = type === 'name';
+        const { naturalWidth: w, naturalHeight: h } = previewSize;
+        const centerX = (w - (name ? 0 : initial.qr_size)) / 2;
+        const centerY = h / 2 + (name ? initial.name_font_size * 0.75 : -initial.qr_size / 2);
+        const x = initial[type + '_x'] + dx;
+        const y = initial[type + '_y'] + dy;
+        const snapX = Math.abs(x - centerX) * rect.width / w < 5;
+        const snapY = Math.abs(y - centerY) * rect.height / h < 5;
+        setAlignment({ x: snapX, y: snapY });
+        const half = initial.name_width / 2;
+        setForm(current => ({
+          ...current,
+          [type + '_x']: Math.max(name ? half : 0, Math.min(w - (name ? half : initial.qr_size), snapX ? centerX : x)),
+          [type + '_y']: Math.max(name ? initial.name_font_size : 0, Math.min(h - (name ? 0 : initial.qr_size), snapY ? centerY : y)),
+        }), drag);
+        return;
+      }
       setForm((current) => {
-        if (type === 'name') {
-          return {
-            ...current,
-            name_x: Math.max(initial.name_width / 2, Math.min(previewSize.naturalWidth - initial.name_width / 2, initial.name_x + dx)),
-            name_y: Math.max(initial.name_font_size, Math.min(previewSize.naturalHeight, initial.name_y + dy)),
-          };
-        }
-        if (type === 'qr') {
-          return {
-            ...current,
-            qr_x: Math.max(0, Math.min(previewSize.naturalWidth - initial.qr_size, initial.qr_x + dx)),
-            qr_y: Math.max(0, Math.min(previewSize.naturalHeight - initial.qr_size, initial.qr_y + dy)),
-          };
-        }
         if (type === 'resize-qr') {
           const delta = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
           const size = Math.max(36, Math.min(
@@ -289,9 +337,9 @@ export default function TemplateModal({ event, onClose, onSave, onReset }) {
           name_width: width,
           name_font_size: Math.max(12, Math.min(160, initial.name_font_size * width / initial.name_width)),
         };
-      });
+      }, drag);
     };
-    const end = () => { dragRef.current = null; };
+    const end = () => { dragRef.current = null; setAlignment(null); };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
@@ -349,15 +397,39 @@ export default function TemplateModal({ event, onClose, onSave, onReset }) {
     setFile(next);
   }
 
+  const dirty = !!file || canUndo;
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(e) { e.preventDefault(); e.returnValue = ''; }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  async function closeEditor() {
+    if (!dirty || await ask('Discard your unsaved template changes?', 'Discard')) onClose();
+  }
+
+  function restore(back) {
+    const layout = step(back);
+    if (!layout) return;
+    setFontSearch(layout.name_font_family);
+    setColorHexInput(layout.name_color);
+    setError('');
+  }
+
   const chooseImage = () => fileInput.current.click();
   return (
     <Modal title="Card template" icon={LayoutTemplate} subtitle={event.name} editor
-      onClose={busy ? null : onClose}
-      actions={source && (
+      expanded={expanded} onClose={busy ? null : closeEditor}
+      actions={<>
+        <button type="button" className="tool hidden md:grid" aria-label={expanded ? 'Exit full screen' : 'Full screen'} onClick={() => setExpanded(!expanded)}>
+          {expanded ? <Minimize size={18} /> : <Maximize size={18} />}
+        </button>
+        {source && (
         <button type="button" className="btn btn-secondary" disabled={busy} aria-label="Replace image" onClick={chooseImage}>
           <ImagePlus size={17} /><span className="hidden sm:inline">Replace image</span>
         </button>
-      )}>
+      )}</>}>
       <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <input ref={fileInput} type="file" hidden accept=".jpg,.jpeg,.png,image/jpeg,image/png"
           onChange={e => { selectFile(e.target.files[0]); e.target.value = ''; }} />
@@ -365,9 +437,10 @@ export default function TemplateModal({ event, onClose, onSave, onReset }) {
           <section className="editor-stage">
             {previewLoaded && (
               <div className="editor-tools flex items-center justify-between gap-2 border-b border-mist bg-white/80 px-3 py-1 sm:px-5 sm:py-2">
-                <span className="hidden text-xs font-medium tabular-nums text-steel lg:block">
-                  {previewSize.naturalWidth} × {previewSize.naturalHeight} px
-                </span>
+                <div className="flex">
+                  <button type="button" aria-label="Undo" title="Undo" className="tool" disabled={!canUndo} onClick={() => restore(true)}><Undo2 size={17} /></button>
+                  <button type="button" aria-label="Redo" title="Redo" className="tool" disabled={!canRedo} onClick={() => restore(false)}><Redo2 size={17} /></button>
+                </div>
                 <div className="flex items-center rounded-xl border border-mist bg-white text-sm shadow-sm">
                   <button type="button" className="tool" aria-label="Zoom out" disabled={zoom <= 0.5} onClick={() => setZoom(zoom - 0.25)}><Minus size={16} /></button>
                   <button type="button" className="min-h-9 w-14 font-semibold tabular-nums hover:text-teal" aria-label="Fit image" title="Fit image" onClick={() => setZoom(1)}>{zoom * 100}%</button>
@@ -397,6 +470,8 @@ export default function TemplateModal({ event, onClose, onSave, onReset }) {
                     onLoad={() => setPreviewLoaded(true)}
                     onError={() => { setPreviewLoaded(false); setError('Could not open this image. Choose another JPG or PNG.'); }}
                   />
+                  {alignment?.x && <div className="pointer-events-none absolute inset-y-0 left-1/2 z-10 border-l border-pink-500" />}
+                  {alignment?.y && <div className="pointer-events-none absolute inset-x-0 top-1/2 z-10 border-t border-pink-500" />}
                   {previewLoaded && previewSize.width > 0 && (
                     <>
                       <div
@@ -421,7 +496,7 @@ export default function TemplateModal({ event, onClose, onSave, onReset }) {
                           className="pointer-events-none overflow-hidden text-ellipsis whitespace-nowrap px-1"
                           style={{ color: form.name_color, fontFamily: `"${previewFontFamily}"`, fontStyle: previewFontItalic ? 'italic' : 'normal', fontWeight: previewFontWeight }}
                         >
-                          Guest Name
+                          {sample || 'Guest Name'}
                         </span>
                         <button
                           type="button"
@@ -491,6 +566,11 @@ export default function TemplateModal({ event, onClose, onSave, onReset }) {
               <div key={layer} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-5 pt-1 md:px-5">
                 {layer === 'name' ? (
                   <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-4">
+                    <label className="col-span-full">
+                      <span className="label">Sample name <span className="text-xs font-normal text-steel">Preview only</span></span>
+                      <input className="input min-h-11" maxLength={100} value={sample} placeholder="Guest Name"
+                        onChange={e => setSample(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }} />
+                    </label>
                     <div className="relative col-span-full">
                       <label className="label" htmlFor="guest-name-font">Typeface</label>
                       <input
@@ -718,9 +798,10 @@ export default function TemplateModal({ event, onClose, onSave, onReset }) {
                 )}
                 {previewLoaded && (
                   <div className="border-t border-mist pt-4">
-                    <div className="mb-2 flex items-center justify-between text-sm font-semibold">
-                      Position
-                      <span className="font-mono text-xs font-medium text-steel">X {Math.round(form[layer + '_x'])} · Y {Math.round(form[layer + '_y'])}</span>
+                    <p className="label">Position (px)</p>
+                    <div className="mb-2 grid grid-cols-2 gap-2">
+                      <Coordinate axis="X" value={form[layer + '_x']} onMove={x => moveOverlay(layer, x, 0)} />
+                      <Coordinate axis="Y" value={form[layer + '_y']} onMove={y => moveOverlay(layer, 0, y)} />
                     </div>
                     <NudgeControls label={layer === 'name' ? 'name' : 'QR'} onMove={(dx, dy) => moveOverlay(layer, dx, dy)} />
                     <p className="mt-2 text-xs text-steel">Move 1 px at a time. Hold Shift to move 10 px.</p>
@@ -737,7 +818,7 @@ export default function TemplateModal({ event, onClose, onSave, onReset }) {
               <RotateCcw size={16} />Reset<span className="hidden sm:inline">template</span>
             </button>
           )}
-          <button type="button" className="btn btn-secondary min-h-11" onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="button" className="btn btn-secondary min-h-11" onClick={closeEditor} disabled={busy}>Cancel</button>
           {source && <button className="btn btn-primary min-h-11" disabled={busy || !previewLoaded}>
             {busy ? <LoaderCircle className="animate-spin" size={17} /> : <Check size={17} />}
             {busy ? 'Saving…' : 'Save'}<span className="hidden sm:inline">template</span>

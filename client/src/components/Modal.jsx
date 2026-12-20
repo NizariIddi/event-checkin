@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef } from "react";
 import { X } from "lucide-react";
 
-export default function Modal({ title, icon: Icon, subtitle, onClose, children, wide, editor, actions }) {
+export default function Modal({ title, icon: Icon, subtitle, onClose, children, wide, editor, expanded, actions }) {
   const ref = useRef(null);
   const titleId = useId();
 
@@ -15,6 +15,7 @@ export default function Modal({ title, icon: Icon, subtitle, onClose, children, 
   return (
     <dialog
       ref={ref}
+      data-expanded={expanded}
       aria-labelledby={titleId}
       className={`popup ${editor ? "popup-editor" : wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}
       onCancel={e => { e.preventDefault(); onClose?.(); }}
