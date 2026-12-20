@@ -1,4 +1,4 @@
-export default function Brand({ className = "" }) {
+export default function Brand({ className = "", compact = false }) {
   return (
     <span
       className={`inline-flex items-center gap-2 font-display text-lg font-bold ${className}`}
@@ -7,7 +7,7 @@ export default function Brand({ className = "" }) {
         <path d="M11 4H7Q4 4 4 7V11M21 4H25Q28 4 28 7V11M4 21V25Q4 28 7 28H11M28 21V25Q28 28 25 28H21" />
         <path d="m10 16 4 4 8-9" />
       </svg>
-      Event Check-in
+      <span className={compact ? "hidden md:inline" : ""}>Event Check-in</span>
     </span>
   );
 }

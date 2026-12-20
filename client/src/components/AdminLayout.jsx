@@ -1,5 +1,7 @@
 import { Link, useMatch, useNavigate, useParams } from "react-router-dom";
 import { adminSession } from "../api.js";
+import { CircleUserRound, ChevronDown, CalendarDays } from "lucide-react";
+import { Dropdown } from "./UI.jsx";
 import Brand from "./Brand.jsx";
 import { BackLink, LogoutButton, NavIcon } from "./Navigation.jsx";
 
@@ -23,7 +25,7 @@ function AdminNavigation({ eventName }) {
             <div className="flex items-center gap-2 text-steel">
               {index > 0 && <NavIcon name="next" />}
               {index === pages.length - 1 ? (
-                <span aria-current="page" className="truncate text-ink">{title}</span>
+                <span aria-current="page" className="truncate rounded-lg bg-teal-light px-2 py-1.5 text-teal-dark">{title}</span>
               ) : (
                 <Link to={to} className="flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg hover:text-teal-dark hover:underline">
                   {index === 0 && <NavIcon name="home" />}
@@ -52,14 +54,17 @@ export default function AdminLayout({ children, eventName }) {
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-mist bg-white/95 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-1 px-3 py-2 md:gap-5 md:px-4 md:py-3">
-          <Link to="/admin" aria-label="Event Check-in dashboard" className="hidden shrink-0 items-center border-r border-mist pr-5 text-teal-dark md:flex">
-            <Brand />
+          <Link to="/admin" aria-label="Event Check-in dashboard" className="mr-1 flex shrink-0 items-center text-teal-dark md:mr-0 md:border-r md:border-mist md:pr-5">
+            <Brand compact />
           </Link>
           <AdminNavigation eventName={eventName} />
-          <LogoutButton onClick={() => {
-            adminSession.clear();
-            nav("/admin/login", { replace: true });
-          }} />
+          <Dropdown trigger={<><CircleUserRound size={20} /><span className="sr-only sm:not-sr-only">Admin</span><ChevronDown size={14} /></>}>
+            <Link to="/admin"><CalendarDays />My events</Link>
+            <LogoutButton onClick={() => {
+              adminSession.clear();
+              nav("/admin/login", { replace: true });
+            }} />
+          </Dropdown>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-5 sm:py-8">

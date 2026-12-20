@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { lazy, Suspense, useLayoutEffect } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { adminSession } from "./api.js";
 import Landing from "./pages/Landing.jsx";
@@ -7,7 +7,9 @@ import Events from "./pages/Events.jsx";
 import EventDetail from "./pages/EventDetail.jsx";
 import PrintSheet from "./pages/PrintSheet.jsx";
 import ScannerLogin from "./pages/ScannerLogin.jsx";
-import Scanner from "./pages/Scanner.jsx";
+import { Loading } from "./components/UI.jsx";
+
+const Scanner = lazy(() => import("./pages/Scanner.jsx"));
 
 const AdminOnly = ({ children }) =>
   adminSession.get() ? children : <Navigate to="/admin/login" replace />;
@@ -51,7 +53,7 @@ export default function App() {
       />
       
       <Route path="/e/:token" element={<ScannerLogin />} />
-      <Route path="/scan" element={<Scanner />} />
+      <Route path="/scan" element={<Suspense fallback={<Loading />}><Scanner /></Suspense>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

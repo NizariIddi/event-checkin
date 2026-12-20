@@ -1,3 +1,4 @@
+import { Download, Share2, Ticket } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "./Modal.jsx";
 import { downloadFile, fetchBlob } from "../api.js";
@@ -60,23 +61,22 @@ export default function CardModal({ guest, onClose }) {
         );
     } catch (e) {
       if (e?.name !== "AbortError")
-        alert(e.message || "Could not share the card");
+        setError(e.message || "Could not share the card");
     } finally {
       setSharing(false);
     }
   };
 
   return (
-    <Modal title="Invitation card" onClose={onClose}>
+    <Modal icon={Ticket} title="Invitation card" onClose={onClose}>
       <div
-        className="mx-auto w-full max-w-xs overflow-hidden rounded-lg border border-mist bg-mist-50 shadow-sm"
-        style={{ aspectRatio: "397 / 559" }}
+        className="grid min-h-40 place-items-center overflow-hidden rounded-2xl bg-mist-50 p-4"
       >
         {url && (
           <img
             src={url}
             alt={`Invitation card for ${guest.full_name}`}
-            className="h-full w-full object-contain"
+            className="max-h-[48dvh] rounded-md object-contain shadow-lg"
           />
         )}
         {!url && !error && (
@@ -85,7 +85,7 @@ export default function CardModal({ guest, onClose }) {
           </div>
         )}
         {error && (
-          <div className="flex h-full items-center justify-center p-4 text-center text-sm text-bad">
+          <div role="alert" className="p-3 text-center text-sm text-bad">
             {error}
           </div>
         )}
@@ -103,14 +103,14 @@ export default function CardModal({ guest, onClose }) {
         </p>
       </div>
 
-      <div className="mt-5 flex flex-wrap justify-end gap-2">
+      <div className="popup-actions mt-5">
         {canShare && (
           <button
             className="btn btn-secondary"
             disabled={!url || sharing}
             onClick={share}
           >
-            {sharing ? "Opening…" : "Share"}
+            <Share2 size={16} />{sharing ? "Opening…" : "Share"}
           </button>
         )}
         <button
@@ -120,10 +120,10 @@ export default function CardModal({ guest, onClose }) {
             downloadFile(
               `/admin/guests/${guest.id}/card.jpg?download=1`,
               fileName(guest),
-            )
+            ).catch(e => setError(e.message))
           }
         >
-          Download JPG
+          <Download size={16} />Download JPG
         </button>
         <button className="btn btn-primary" onClick={onClose}>
           Done

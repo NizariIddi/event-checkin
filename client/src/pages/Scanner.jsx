@@ -1,3 +1,4 @@
+import { ScanLine, Keyboard, LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, fmtTime, scannerSession } from "../api.js";
@@ -50,7 +51,7 @@ const Row = ({ label, value }) =>
 
 const people = (n) => `${n} ${n === 1 ? "person" : "people"}`;
 
-function ResultScreen({ result, count, setCount, busy, onConfirm, onNext }) {
+function ResultScreen({ result, count, setCount, busy, error, onConfirm, onNext }) {
   const t = THEMES[result.status];
   const g = result.guest;
   const canAdmit = result.status === "ok" || result.status === "partial";
@@ -157,6 +158,7 @@ function ResultScreen({ result, count, setCount, busy, onConfirm, onNext }) {
         )}
 
         <div className="mt-auto space-y-3 pb-[env(safe-area-inset-bottom)] pt-6">
+          {error && <p role="alert" className="rounded-lg bg-white p-3 text-bad">{error}</p>}
           {canAdmit && (
             <button
               onClick={onConfirm}
@@ -167,6 +169,7 @@ function ResultScreen({ result, count, setCount, busy, onConfirm, onNext }) {
             </button>
           )}
           <button
+            disabled={busy}
             onClick={onNext}
             className={`w-full rounded-lg py-4 text-lg font-bold ${canAdmit ? "bg-black/15" : "bg-teal text-white"}`}
           >
@@ -216,6 +219,7 @@ export default function Scanner() {
   };
 
   const confirm = async () => {
+    setError("");
     setBusy(true);
     try {
       const r = await api.post(
@@ -294,9 +298,10 @@ export default function Scanner() {
               setTab(k);
               setError("");
             }}
-            className={`py-3 ${tab === k ? "border-b-2 border-teal text-ink" : "text-steel"}`}
+            aria-pressed={tab === k}
+            className={`flex items-center justify-center gap-2 py-3 ${tab === k ? "border-b-2 border-teal text-ink" : "text-steel"}`}
           >
-            {label}
+            {k === "scan" ? <ScanLine size={18} /> : <Keyboard size={18} />}{label}
           </button>
         ))}
       </div>
@@ -308,7 +313,10 @@ export default function Scanner() {
           </p>
         )}
 
-        {tab === "scan" && !result && <Camera onCode={lookup} />}
+        {tab === "scan" && !result && (
+          busy ? <p role="status" className="flex min-h-[260px] items-center justify-center gap-2 text-teal"><LoaderCircle className="animate-spin" />Checking invitation…</p>
+            : <Camera onCode={lookup} />
+        )}
 
         {tab === "manual" && (
           <form
@@ -350,6 +358,7 @@ export default function Scanner() {
           count={count}
           setCount={setCount}
           busy={busy}
+          error={error}
           onConfirm={confirm}
           onNext={next}
         />

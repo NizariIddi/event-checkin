@@ -1,3 +1,4 @@
+import { ScanLine } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 
@@ -69,9 +70,12 @@ export default function Camera({ onCode }) {
 
   return (
     <div>
-      <div id="qr-reader" className="min-h-[300px] w-full overflow-hidden rounded-lg bg-black" />
+      <div className="relative overflow-hidden rounded-2xl bg-ink">
+        <div id="qr-reader" className="min-h-[260px] w-full" />
+        {error && <div className="absolute inset-0 grid place-items-center text-white/60"><ScanLine size={72} /></div>}
+      </div>
       {error && <p className="mt-3 rounded-lg bg-warn-light p-3 text-sm text-ink">{error}</p>}
-      {!error && <p className="mt-3 text-center text-sm text-steel">Point the camera at the guest's QR code</p>}
+      {!error && <p className="mt-4 flex items-center justify-center gap-2 text-sm font-medium text-teal-dark"><ScanLine size={20} />Center the guest’s QR code inside the frame</p>}
     </div>
   );
 }
