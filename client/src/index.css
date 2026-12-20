@@ -249,3 +249,27 @@ details[open] summary svg:last-child { transform: rotate(180deg); }
   .editor-tools .tool { width: 32px; }
   .editor-tools button[aria-pressed] { padding-inline: 4px; gap: 4px; }
 }
+
+.scan-frame {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  --edge: linear-gradient(#78ffdb 0 0);
+  background:
+    var(--edge) left top, var(--edge) right top, var(--edge) left bottom, var(--edge) right bottom,
+    var(--edge) left top, var(--edge) right top, var(--edge) left bottom, var(--edge) right bottom;
+  background-size: 26px 4px, 26px 4px, 26px 4px, 26px 4px, 4px 26px, 4px 26px, 4px 26px, 4px 26px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 5px #19bd91);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scan-beam {
+    position: absolute; inset-inline: 4%; top: 5%; height: 2px;
+    background: linear-gradient(90deg, transparent, #71ffdf, transparent);
+    animation: scan 2.4s ease-in-out infinite alternate;
+  }
+  @keyframes scan { to { top: 95%; } }
+  .scan-result { animation: confirm-entry .32s ease-out; }
+  @keyframes confirm-entry { from { opacity: 0; transform: scale(.7); } 75% { transform: scale(1.06); } }
+}

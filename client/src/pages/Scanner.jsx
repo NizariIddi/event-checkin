@@ -1,10 +1,10 @@
-import { ScanLine, Keyboard, LoaderCircle } from 'lucide-react';
+import { Check, Wifi, WifiOff, ScanLine, Keyboard, LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, fmtTime, scannerSession } from "../api.js";
 import { BackLink, LogoutButton } from "../components/Navigation.jsx";
 import Camera from "../components/Camera.jsx";
-import { beep } from "../beep.js";
+import { useScannerFeedback } from "../beep.js";
 
 const THEMES = {
   ok: { bg: "bg-ok", fg: "text-white", icon: "✓", title: "Valid invitation" },
@@ -62,8 +62,8 @@ function ResultScreen({ result, count, setCount, busy, error, onConfirm, onNext 
     >
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
         <div className="pt-4 text-center">
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full border-4 border-current text-3xl font-bold">
-            {t.icon}
+          <div key={result.status} className="scan-result mx-auto grid h-16 w-16 place-items-center rounded-full border-4 border-current text-3xl font-bold">
+            {t.icon === "✓" ? <Check size={38} strokeWidth={3} /> : t.icon}
           </div>
           <h1 className="mt-3 font-display text-3xl font-bold leading-tight">
             {t.title}
@@ -84,7 +84,7 @@ function ResultScreen({ result, count, setCount, busy, error, onConfirm, onNext 
               <p className="font-display text-2xl font-bold">
                 {result.status === "already"
                   ? `All ${g.capacity} spot${g.capacity > 1 ? "s" : ""} used`
-                  : `Admit up to ${g.remaining}`}
+                  : result.status === "checked_in" ? "Entry confirmed" : `Admit up to ${g.remaining}`}
               </p>
               {g.capacity > 1 && (
                 <p className="text-sm opacity-90">
@@ -184,6 +184,9 @@ function ResultScreen({ result, count, setCount, busy, error, onConfirm, onNext 
 export default function Scanner() {
   const nav = useNavigate();
   const session = scannerSession.get();
+  const feedback = useScannerFeedback();
+  const [recent, setRecent] = useState([]);
+  const [online, setOnline] = useState(navigator.onLine);
   const [info, setInfo] = useState(null);
   const [tab, setTab] = useState("scan");
   const [result, setResult] = useState(null);
@@ -199,7 +202,19 @@ export default function Scanner() {
       .catch(() => {});
   useEffect(() => {
     if (!session) nav("/", { replace: true });
-    else loadInfo();
+    else {
+      loadInfo();
+      const sync = () => {
+        setOnline(navigator.onLine);
+        if (navigator.onLine) loadInfo();
+      };
+      window.addEventListener('online', sync);
+      window.addEventListener('offline', sync);
+      return () => {
+        window.removeEventListener('online', sync);
+        window.removeEventListener('offline', sync);
+      };
+    }
   }, []);
   if (!session) return null;
 
@@ -210,7 +225,7 @@ export default function Scanner() {
       setCount(1);
       const r = await api.post("/scan/lookup", { code }, "scanner");
       setResult(r);
-      if (r.status === "ok" || r.status === "partial") beep(); // green screen -> beep
+      feedback(r.status);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -228,7 +243,11 @@ export default function Scanner() {
         "scanner",
       );
       setResult(r);
-      if (r.status === "checked_in") beep(); // green "Checked in" screen -> beep
+      feedback(r.status);
+      if (r.status === "checked_in") {
+        const entry = { name: r.guest.full_name, count: r.admitted_now, time: new Date().toISOString() };
+        setRecent(list => [entry, ...list].slice(0, 5));
+      }
       loadInfo();
     } catch (e) {
       setError(e.message);
@@ -264,7 +283,12 @@ export default function Scanner() {
         }} />
       </nav>
       <header className="bg-teal p-4 text-white">
-        <p className="text-xs uppercase tracking-widest text-white/80">Check-in</p>
+        <div className="flex items-center justify-between">
+          <p className="text-xs uppercase tracking-widest text-white/80">Check-in</p>
+          <span role="status" className="flex items-center gap-1.5 rounded-full bg-black/20 px-2 py-1 text-xs font-semibold">
+            {online ? <Wifi size={14} /> : <WifiOff size={14} />}{online ? "Online" : "Offline"}
+          </span>
+        </div>
         <h1 className="truncate font-display text-xl font-bold">
           {info?.name || session.eventName}
         </h1>
@@ -349,6 +373,20 @@ export default function Scanner() {
               {busy ? "Checking…" : "Verify"}
             </button>
           </form>
+        )}
+        {recent.length > 0 && (
+          <section className="card mt-6 p-4">
+            <h2 className="text-sm font-bold">Recent check-ins on this device</h2>
+            <ul className="divide-y divide-mist">
+              {recent.map(entry => (
+                <li key={entry.time} className="flex items-center gap-2 py-3 text-sm">
+                  <Check size={18} className="shrink-0 text-ok" />
+                  <span className="min-w-0 flex-1 truncate font-medium">{entry.name}</span>
+                  <span className="text-xs text-steel">{people(entry.count)} · {fmtTime(entry.time)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </main>
 
