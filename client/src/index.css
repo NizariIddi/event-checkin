@@ -210,9 +210,6 @@ dialog::backdrop { background: rgb(10 31 42 / 52%); backdrop-filter: blur(5px); 
 dialog.popup-editor[open] { animation: none; }
 .popup-editor .editor-footer { background: white; }
 
-.event-cover {
-  @apply relative flex shrink-0 justify-between overflow-hidden text-white;
-}
 .attendance-ring { transition: stroke-dashoffset .55s ease-out; }
 .attendance-bar { transform-origin: left; transition: width .55s ease-out; }
 @media (prefers-reduced-motion: no-preference) {
@@ -308,7 +305,6 @@ details[open] summary svg:last-child { transform: rotate(180deg); }
   .admin-dark .editor-stage { background-color: #0e1d27; background-image: radial-gradient(#344855 .8px, transparent .9px); }
   .admin-dark .editor-stage > div > button.group { background: var(--surface); }
   .admin-dark .qr-guide, .admin-dark .guest-qr svg { background-color: white; color-scheme: light; }
-  .admin-dark .event-cover time { background-color: #fff; color: #142b38; }
   .admin-dark .guest-row[data-recent="true"] { background-color: #143939; }
   .admin-dark .editor-stage [data-guides] { background-color: white; }
 }

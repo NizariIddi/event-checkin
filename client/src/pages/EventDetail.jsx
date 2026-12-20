@@ -1,6 +1,6 @@
 import { Attendance, Avatar, GuestStatus } from '../components/GuestVisuals.jsx';
 import { Ellipsis, Undo2, UserRound } from 'lucide-react';
-import { Cover, EmptyList } from '../components/EventVisuals.jsx';
+import { EventHeader, EmptyList } from '../components/EventVisuals.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
@@ -175,7 +175,7 @@ export default function EventDetail() {
 
   return (
     <AdminLayout eventName={event?.name}>
-      <Cover event={event} />
+      <EventHeader event={event} />
       <Stats items={[
         ['Cards', event.total_cards, Ticket],
         ['Expected', event.total_guests, Users],

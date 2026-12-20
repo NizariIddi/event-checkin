@@ -1,4 +1,4 @@
-import { Cover, EmptyList } from '../components/EventVisuals.jsx';
+import { EmptyList } from '../components/EventVisuals.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, fmtDate } from '../api.js';
@@ -76,12 +76,13 @@ export default function Events() {
             const pct = e.total_guests ? Math.round(e.arrived / e.total_guests * 100) : 0;
             const state = status(e);
             return (
-              <Link key={e.id} to={`/admin/events/${e.id}`} className="card event-card group flex min-w-0 flex-col overflow-hidden transition hover:border-teal hover:shadow-lg">
-                <Cover event={e} status={state} />
-                <div className="flex flex-1 flex-col gap-3 p-5">
+              <Link key={e.id} to={`/admin/events/${e.id}`} className="card event-card group flex min-w-0 flex-col gap-3 p-5 transition hover:border-teal hover:shadow-lg">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-sm text-steel"><CalendarDays size={16} />{fmtDate(e.event_date)}</span>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${state === 'Today' ? 'bg-teal-light text-teal-dark' : state === 'Upcoming' ? 'bg-sky-light text-ink-soft' : 'bg-mist-100 text-steel-dark'}`}>{state}</span>
+                </div>
                 <h2 className="break-words text-lg font-bold leading-tight group-hover:text-teal-dark">{e.name}</h2>
                 <div className="space-y-2 text-sm text-steel">
-                  <p className="flex items-center gap-2"><CalendarDays size={16} />{fmtDate(e.event_date)}</p>
                   {e.venue && <p className="flex items-center gap-2"><MapPin className="shrink-0" size={16} />{e.venue}</p>}
                   {e.host_name && <p>Host {e.host_name}</p>}
                 </div>
@@ -91,7 +92,6 @@ export default function Events() {
                   <div className="flex justify-between"><span>{e.total_cards} cards</span><span className={e.access_open ? 'text-ok' : ''}>{e.access_open ? 'Link active' : 'Link closed'}</span></div>
                 </div>
                 <span className="flex items-center justify-between text-sm font-bold text-teal-dark">Open event <ArrowUpRight size={18} /></span>
-                </div>
               </Link>
             );
           })}
