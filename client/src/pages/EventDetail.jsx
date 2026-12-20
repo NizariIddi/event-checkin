@@ -867,8 +867,8 @@ export default function EventDetail() {
 
       {/* Guests */}
       <section className="card">
-        <div className="flex flex-wrap items-center gap-2 border-b border-mist p-4">
-          <h2 className="mr-auto font-bold">Guests</h2>
+        <div className="grid grid-cols-2 gap-2 border-b border-mist p-4 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
+          <h2 className="col-span-full mr-auto font-bold">Guests</h2>
           <button className="btn btn-primary" onClick={() => setModal({ type: 'guest' })}>+ Add guest</button>
           <button className="btn btn-secondary" disabled={busy === 'import'} onClick={() => fileRef.current.click()}>{busy === 'import' ? 'Importing…' : 'Import CSV'}</button>
           <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={onImport} />
@@ -879,12 +879,12 @@ export default function EventDetail() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-b border-mist p-4">
-          <input className="input max-w-xs" placeholder="Search name, phone or ID…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input className="input sm:max-w-xs" placeholder="Search name, phone or ID…" value={search} onChange={(e) => setSearch(e.target.value)} />
           {['all', 'arrived', 'pending'].map((k) => (
-            <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-3 py-1 text-sm font-medium capitalize ${filter === k ? 'bg-ink text-mist-50' : 'bg-mist-100 text-steel-dark hover:bg-mist'}`}>{k === 'pending' ? 'Not arrived' : k}</button>
+            <button key={k} onClick={() => setFilter(k)} className={`min-h-10 rounded-full px-2 sm:px-3 text-sm font-medium capitalize ${filter === k ? 'bg-ink text-mist-50' : 'bg-mist-100 text-steel-dark hover:bg-mist'}`}>{k === 'pending' ? 'Not arrived' : k}</button>
           ))}
           {selectedIds.length > 0 && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-steel">{selectedIds.length} selected</span>
               <button className="btn btn-secondary text-bad" disabled={busy === 'bulkDelete'} onClick={deleteSelected}>
                 {busy === 'bulkDelete' ? 'Deleting…' : 'Delete selected'}
@@ -896,23 +896,23 @@ export default function EventDetail() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-sm">
+          <table className="guest-table w-full xl:min-w-[820px] text-left text-sm">
             <thead className="bg-mist-50 text-xs uppercase tracking-wide text-steel">
               <tr>
-                <th className="px-4 py-2"><input type="checkbox" aria-label="Select all guests on this page" checked={allPageSelected} onChange={(e) => togglePageSelection(e.target.checked)} /></th>
+                <th className="px-4 py-2"><label className="inline-flex items-center gap-2"><input type="checkbox" aria-label="Select all guests on this page" checked={allPageSelected} onChange={(e) => togglePageSelection(e.target.checked)} /><span className="xl:hidden">Select page</span></label></th>
                 <th className="px-4 py-2">ID</th><th className="px-4 py-2">Name</th><th className="px-4 py-2">Type</th><th className="px-4 py-2">Phone</th><th className="px-4 py-2">Category</th><th className="px-4 py-2">Table</th><th className="px-4 py-2">Status</th><th className="px-4 py-2 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-mist">
               {pageGuests.map((g) => (
-                <tr key={g.id} className="hover:bg-mist-50">
+                <tr key={g.id} className="guest-row hover:bg-mist-50">
                   <td className="px-4 py-2"><input type="checkbox" aria-label={`Select ${g.full_name}`} checked={selectedIds.includes(g.id)} onChange={(e) => setSelectedIds((current) => e.target.checked ? [...new Set([...current, g.id])] : current.filter((guestId) => guestId !== g.id))} /></td>
                   <td className="px-4 py-2 font-mono font-semibold">{g.code}</td>
                   <td className="px-4 py-2 font-medium">{g.full_name}</td>
                   <td className="px-4 py-2"><span className={`rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${g.card_type === 'double' ? 'bg-teal-light text-teal-dark' : 'bg-mist-100 text-steel-dark'}`}>{g.card_type}</span></td>
-                  <td className="px-4 py-2">{g.phone}</td>
-                  <td className="px-4 py-2">{g.category}</td>
-                  <td className="px-4 py-2">{g.table_no}</td>
+                  <td className="px-4 py-2"><span className="block text-xs text-steel xl:hidden">Phone</span>{g.phone || "—"}</td>
+                  <td className="px-4 py-2"><span className="block text-xs text-steel xl:hidden">Category</span>{g.category || "—"}</td>
+                  <td className="px-4 py-2"><span className="block text-xs text-steel xl:hidden">Table</span>{g.table_no || "—"}</td>
                   <td className="px-4 py-2">
                     {g.admitted_count > 0
                       ? <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${g.admitted_count >= g.capacity ? 'bg-ok-light text-ok' : 'bg-warn-light text-ink'}`}>{g.admitted_count}/{g.capacity} in · {fmtTime(g.checked_in_at)}</span>
@@ -935,8 +935,8 @@ export default function EventDetail() {
           <p className="text-steel">
             {shown.length ? `Showing ${(currentPage - 1) * pageSize + 1}-${Math.min(currentPage * pageSize, shown.length)} of ${shown.length}` : 'Showing 0 guests'}
           </p>
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 text-steel-dark">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <label className="flex w-full items-center gap-2 text-steel-dark sm:w-auto">
               Per page
               <select className="input w-auto py-1" value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
                 <option value={10}>10</option>

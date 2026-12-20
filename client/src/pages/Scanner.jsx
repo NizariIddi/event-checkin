@@ -250,7 +250,7 @@ export default function Scanner() {
   const pct = info?.total ? Math.round((info.arrived / info.total) * 100) : 0;
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-mist-50">
+    <div className="mx-auto flex min-h-screen min-h-[100svh] max-w-md sm:max-w-xl flex-col bg-mist-50">
       <header className="bg-teal px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] text-white">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

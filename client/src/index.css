@@ -15,10 +15,10 @@
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-teal text-white hover:bg-teal-dark;
+    @apply bg-teal text-white shadow-sm hover:bg-teal-dark active:scale-[.99];
   }
   .btn-secondary {
     @apply border border-mist-300 bg-white text-ink hover:bg-mist-100;
@@ -27,16 +27,69 @@
     @apply bg-bad text-white hover:opacity-90;
   }
   .input {
-    @apply w-full rounded-md border border-mist-300 bg-white px-3 py-2 text-sm text-ink outline-none placeholder:text-steel/50 focus:border-teal focus:ring-2 focus:ring-teal/25;
+    @apply w-full rounded-xl border border-mist-300 bg-white px-3 py-2 text-sm text-ink outline-none placeholder:text-steel/50 focus:border-teal focus:ring-2 focus:ring-teal/25;
   }
   .label {
-    @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-steel;
+    @apply mb-2 block text-sm font-semibold text-ink-soft;
   }
   .card {
-    @apply rounded-lg border border-mist bg-white;
+    @apply rounded-2xl border border-mist bg-white shadow-sm;
   }
 }
 
 #qr-reader video {
   object-fit: cover;
+}
+
+@layer components {
+  .entry {
+    @apply grid min-h-screen place-items-center px-4 py-10;
+    min-height: 100svh;
+    background: radial-gradient(ellipse at 15% 5%, #dcf6ee, transparent 52%),
+      radial-gradient(ellipse at 95% 90%, #deeafa, transparent 55%), #f6f9fb;
+  }
+  .entry-panel {
+    @apply w-full max-w-md rounded-3xl border border-white bg-white p-6 sm:p-10;
+    box-shadow: 0 24px 72px -24px #183c502b, 0 2px 6px #183c5008;
+  }
+  .entry .input {
+    @apply min-h-12;
+  }
+  .entry .btn {
+    @apply min-h-12 text-base;
+  }
+}
+
+@media screen and (max-width: 1023px) {
+  #root { overflow-wrap: anywhere; }
+  .input { min-width: 0; font-size: max(1rem, 1em); }
+  .btn { min-height: 44px; padding-inline: .625rem; }
+}
+
+@media screen and (max-width: 1279px) {
+  .guest-table, .guest-table tbody, .guest-table thead { display: block; }
+  .guest-table th:not(:first-child) { display: none; }
+  .guest-table input[type="checkbox"] { width: 20px; height: 20px; accent-color: theme(colors.teal.DEFAULT); }
+  .guest-row {
+    display: grid;
+    grid-template-columns: auto repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: .625rem;
+    padding: 1rem;
+  }
+  .guest-row td { padding: 0; }
+  .guest-row td:nth-child(3) { grid-area: 1 / 2 / 2 / -1; font-size: 1rem; font-weight: 700; }
+  .guest-row td:nth-child(2),
+  .guest-row td:nth-child(5),
+  .guest-row td:nth-child(7) { grid-column: 1 / 3; }
+  .guest-row td:nth-child(even) { justify-self: end; text-align: right; }
+  .guest-row td:last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    background: theme(colors.mist.50);
+    border-radius: .75rem;
+  }
+  .guest-row button { min-height: 44px; min-width: 44px; padding-inline: .375rem; }
 }

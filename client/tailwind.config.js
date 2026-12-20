@@ -4,12 +4,11 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Brand palette: #22819A  #90C2E7  #CDD4DD  #FEF7F8
-        teal: { DEFAULT: '#22819A', dark: '#1A6579', light: '#DDEEF5' },
+        teal: { DEFAULT: '#08796D', dark: '#065E57', light: '#DCF6EF' },
         sky: { DEFAULT: '#90C2E7', light: '#E8F2FA' },
-        mist: { 50: '#FEF7F8', 100: '#EEF1F5', DEFAULT: '#CDD4DD', 300: '#AEB9C6' },
+        mist: { 50: '#F5F8FA', 100: '#EEF1F5', DEFAULT: '#DEE6EB', 300: '#C7D3DB' },
         // Darker shades derived from the palette, for text (the palette has no dark colour)
-        ink: { DEFAULT: '#14303A', soft: '#2B4954' },
+        ink: { DEFAULT: '#122B39', soft: '#2B4954' },
         steel: { DEFAULT: '#5A6B79', dark: '#3E4F5C' },
         // Status colours (scanner needs clear green / amber / red)
         ok: { DEFAULT: '#2F7D4F', light: '#DCEFE3' },
@@ -18,7 +17,7 @@ export default {
       },
       fontFamily: {
         sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
-        display: ['Fraunces', 'Georgia', 'serif'],
+        display: ['DM Sans', 'system-ui', 'sans-serif'],
       },
     },
   },
