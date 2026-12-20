@@ -1,7 +1,8 @@
+import { Cover, EmptyList } from '../components/EventVisuals.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import { api, downloadFile, fmtDate, fmtTime } from '../api.js';
+import { api, downloadFile, fmtTime } from '../api.js';
 import TemplateModal from '../components/TemplateModal.jsx';
 import CardModal from '../components/CardModal.jsx';
 import AdminLayout from '../components/AdminLayout.jsx';
@@ -9,7 +10,7 @@ import Modal from '../components/Modal.jsx';
 import EventForm from '../components/EventForm.jsx';
 import CopyField from '../components/CopyField.jsx';
 
-import { KeyRound, FileCheck, UserPlus, CalendarDays, MapPin, Users, UserCheck, Clock, Ticket, ScanLine, Settings, Pencil, Trash2, Plus, ChevronDown, Printer, FileDown, QrCode } from 'lucide-react';
+import { KeyRound, FileCheck, UserPlus, CalendarDays, Users, UserCheck, Clock, Ticket, ScanLine, Settings, Pencil, Trash2, Plus, ChevronDown, Printer, FileDown, QrCode } from 'lucide-react';
 import { Dropdown, Loading, SearchField, Stats, useFeedback } from '../components/UI.jsx';
 
 const sections = [['guests', 'Guests', Users], ['access', 'Scanner access', ScanLine], ['cards', 'Cards', Ticket], ['settings', 'Settings', Settings]];
@@ -79,7 +80,7 @@ export default function EventDetail() {
   const load = async () => {
     try {
       const [e, g] = await Promise.all([api.get(`/admin/events/${id}`, 'admin'), api.get(`/admin/events/${id}/guests`, 'admin')]);
-      setEvent(e); setGuests(g);
+      setEvent(e); setGuests(g); setError('');
     } catch (err) { setError(err.message); }
   };
   useEffect(() => { load(); const t = setInterval(load, 20000); return () => clearInterval(t); }, [id]);
@@ -163,8 +164,6 @@ export default function EventDetail() {
   if (error) return <AdminLayout eventName={event?.name}><p className="rounded-lg bg-bad-light p-3 text-bad">{error}</p></AdminLayout>;
   if (!event) return <AdminLayout><Loading /></AdminLayout>;
 
-  const pct = event.total_guests ? Math.round((event.arrived / event.total_guests) * 100) : 0;
-
   const exportActions = <>
     <button disabled={!guests.length || !!busy} onClick={() => run('cards', () => downloadFile(`/admin/events/${id}/cards.zip`, 'invitation_cards.zip'))}><Ticket />Invitation cards ZIP</button>
     <button disabled={!guests.length || !!busy} onClick={() => run('zip', () => downloadFile(`/admin/events/${id}/qr.zip`, 'qr_codes.zip'))}><QrCode />QR codes ZIP</button>
@@ -173,24 +172,13 @@ export default function EventDetail() {
 
   return (
     <AdminLayout eventName={event?.name}>
-      <div className="mb-5">
-        <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">{event.name}</h1>
-        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-steel">
-          <span className="flex items-center gap-2"><CalendarDays size={16} />{fmtDate(event.event_date)}</span>
-          {event.venue && <span className="flex items-center gap-2"><MapPin size={16} />{event.venue}</span>}
-        </div>
-      </div>
-
+      <Cover event={event} />
       <Stats items={[
         ['Cards', event.total_cards, Ticket],
         ['Expected', event.total_guests, Users],
         ['Arrived', event.arrived, UserCheck, 'text-ok'],
         ['Remaining', event.total_guests - event.arrived, Clock, 'text-amber-700'],
       ]} />
-      <div className="mb-3 flex items-center gap-3">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-mist"><div className="h-full bg-teal transition-all" style={{ width: pct + '%' }} /></div>
-        <span className="text-xs font-bold text-teal-dark">{pct}% checked in</span>
-      </div>
       <nav aria-label="Event sections" className="mb-4 flex justify-between overflow-x-auto border-b border-mist sm:justify-start sm:gap-4">
         {sections.map(([key, label, Icon]) => (
           <button key={key} aria-current={tab === key ? 'page' : undefined}
@@ -318,7 +306,7 @@ export default function EventDetail() {
                   </td>
                 </tr>
               ))}
-              {!shown.length && <tr><td colSpan={9} className="px-4 py-10 text-center text-steel"><Users className="mx-auto mb-3 rounded-xl bg-teal-light p-2 text-teal" size={44} />{guests.length ? 'No guests match your search.' : 'No guests yet. Add one or import a CSV.'}</td></tr>}
+              {!shown.length && <tr><td colSpan={9} className="px-4 py-10 text-center text-steel"><EmptyList />{guests.length ? 'No guests match your search.' : 'No guests yet. Add one or import a CSV.'}</td></tr>}
             </tbody>
           </table>
         </div>

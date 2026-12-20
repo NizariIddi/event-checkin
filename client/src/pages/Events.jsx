@@ -1,3 +1,4 @@
+import { Cover, EmptyList } from '../components/EventVisuals.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, fmtDate } from '../api.js';
@@ -17,8 +18,12 @@ export default function Events() {
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState(null);
 
-  const load = () => api.get('/admin/events', 'admin').then(setEvents).catch((e) => setError(e.message));
-  useEffect(() => { load(); }, []);
+  const load = () => api.get('/admin/events', 'admin').then(data => { setEvents(data); setError(''); }).catch((e) => setError(e.message));
+  useEffect(() => {
+    load();
+    const timer = setInterval(() => { if (!document.hidden) load(); }, 20000);
+    return () => clearInterval(timer);
+  }, []);
 
   const create = async (form) => {
     const r = await api.post('/admin/events', form, 'admin');
@@ -40,7 +45,9 @@ export default function Events() {
   return (
     <AdminLayout>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold tracking-tight">Events</h1>
+        <div><h1 className="text-3xl font-bold tracking-tight">Events</h1>
+          <p className="mt-1 flex items-center gap-2 text-xs text-steel"><span className="size-2 rounded-full bg-teal" />Refreshes every 20 seconds</p>
+        </div>
         <button className="btn btn-primary" onClick={() => setCreating(true)}><Plus size={18} /> New event</button>
       </div>
       {error && <p role="alert" className="mb-4 rounded-lg bg-bad-light p-3 text-sm text-bad">{error}</p>}
@@ -59,7 +66,7 @@ export default function Events() {
           </select>
         </div>
         {!visible.length && <div className="card p-10 text-center">
-          <CalendarDays size={48} className="mx-auto mb-4 rounded-xl bg-teal-light p-2 text-teal-dark" />
+          <EmptyList />
           <h2 className="font-bold">{events.length ? 'No matching events' : 'Your first event starts here'}</h2>
           {events.length ? <button className="nav-action text-teal-dark" onClick={() => { setSearch(''); setFilter('All events'); }}>Clear filters</button>
             : <p className="mt-2 text-sm text-steel">Select New event to build a guest list and create invitations.</p>}
@@ -69,11 +76,9 @@ export default function Events() {
             const pct = e.total_guests ? Math.round(e.arrived / e.total_guests * 100) : 0;
             const state = status(e);
             return (
-              <Link key={e.id} to={`/admin/events/${e.id}`} className="card group flex flex-col gap-3 p-5 transition hover:border-teal hover:shadow-md">
-                <div className="flex items-center justify-between">
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${state === 'Today' ? 'bg-teal-light text-teal-dark' : state === 'Upcoming' ? 'bg-sky-light text-ink-soft' : 'bg-mist-100 text-steel-dark'}`}>{state}</span>
-                  <ArrowUpRight size={20} className="text-steel group-hover:text-teal" />
-                </div>
+              <Link key={e.id} to={`/admin/events/${e.id}`} className="card event-card group flex min-w-0 flex-col overflow-hidden transition hover:border-teal hover:shadow-lg">
+                <Cover event={e} status={state} />
+                <div className="flex flex-1 flex-col gap-3 p-5">
                 <h2 className="break-words text-lg font-bold leading-tight group-hover:text-teal-dark">{e.name}</h2>
                 <div className="space-y-2 text-sm text-steel">
                   <p className="flex items-center gap-2"><CalendarDays size={16} />{fmtDate(e.event_date)}</p>
@@ -82,8 +87,10 @@ export default function Events() {
                 </div>
                 <div className="mt-auto border-t border-mist pt-3 text-xs font-medium text-steel">
                   <div className="flex justify-between"><span>{e.arrived} of {e.total_guests} checked in</span><b className="text-teal-dark">{pct}%</b></div>
-                  <div className="my-2 h-1.5 overflow-hidden rounded-full bg-mist-100"><div className="h-full bg-teal" style={{ width: pct + '%' }} /></div>
+                  <div className="my-2 h-1.5 overflow-hidden rounded-full bg-mist-100"><div className="h-full bg-teal attendance-bar" style={{ width: pct + '%' }} /></div>
                   <div className="flex justify-between"><span>{e.total_cards} cards</span><span className={e.access_open ? 'text-ok' : ''}>{e.access_open ? 'Link active' : 'Link closed'}</span></div>
+                </div>
+                <span className="flex items-center justify-between text-sm font-bold text-teal-dark">Open event <ArrowUpRight size={18} /></span>
                 </div>
               </Link>
             );

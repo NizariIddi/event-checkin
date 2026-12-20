@@ -209,3 +209,15 @@ dialog::backdrop { background: rgb(10 31 42 / 52%); backdrop-filter: blur(5px); 
 .popup-editor { overflow: clip; }
 dialog.popup-editor[open] { animation: none; }
 .popup-editor .editor-footer { background: white; }
+
+.event-cover {
+  @apply relative flex shrink-0 justify-between overflow-hidden text-white;
+}
+.attendance-ring { transition: stroke-dashoffset .55s ease-out; }
+.attendance-bar { transform-origin: left; transition: width .55s ease-out; }
+@media (prefers-reduced-motion: no-preference) {
+  .event-card:hover { transform: translateY(-3px); }
+  .attendance-bar { animation: fill-in .5s ease-out; }
+  @keyframes fill-in { from { transform: scaleX(0); } }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+}
