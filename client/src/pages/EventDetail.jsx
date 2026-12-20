@@ -1,8 +1,10 @@
+import { Attendance, Avatar, GuestStatus } from '../components/GuestVisuals.jsx';
+import { Ellipsis, Undo2, UserRound } from 'lucide-react';
 import { Cover, EmptyList } from '../components/EventVisuals.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import { api, downloadFile, fmtTime } from '../api.js';
+import { api, downloadFile } from '../api.js';
 import TemplateModal from '../components/TemplateModal.jsx';
 import CardModal from '../components/CardModal.jsx';
 import AdminLayout from '../components/AdminLayout.jsx';
@@ -65,6 +67,7 @@ export default function EventDetail() {
   const tab = sections.find(([key]) => key === params.get('tab'))?.[0] || 'guests';
   const fileRef = useRef(null);
   const [event, setEvent] = useState(null);
+  const [updatedAt, setUpdatedAt] = useState(0);
   const [guests, setGuests] = useState([]);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
@@ -80,7 +83,7 @@ export default function EventDetail() {
   const load = async () => {
     try {
       const [e, g] = await Promise.all([api.get(`/admin/events/${id}`, 'admin'), api.get(`/admin/events/${id}/guests`, 'admin')]);
-      setEvent(e); setGuests(g); setError('');
+      setUpdatedAt(Date.now()); setEvent(e); setGuests(g); setError('');
     } catch (err) { setError(err.message); }
   };
   useEffect(() => { load(); const t = setInterval(load, 20000); return () => clearInterval(t); }, [id]);
@@ -179,6 +182,7 @@ export default function EventDetail() {
         ['Arrived', event.arrived, UserCheck, 'text-ok'],
         ['Remaining', event.total_guests - event.arrived, Clock, 'text-amber-700'],
       ]} />
+      <Attendance guests={guests} />
       <nav aria-label="Event sections" className="mb-4 flex justify-between overflow-x-auto border-b border-mist sm:justify-start sm:gap-4">
         {sections.map(([key, label, Icon]) => (
           <button key={key} aria-current={tab === key ? 'page' : undefined}
@@ -244,7 +248,7 @@ export default function EventDetail() {
       </section>
       )}
       {tab === 'guests' && <section className="card tab-panel">
-        <div className="guest-toolbar sticky top-[calc(61px+env(safe-area-inset-top))] z-10 flex flex-wrap items-center justify-between gap-1 rounded-t-2xl border-b border-mist bg-white p-2 shadow-sm sm:static sm:gap-2 sm:p-4 sm:shadow-none">
+        <div className="guest-toolbar flex flex-wrap items-center justify-between gap-1 rounded-t-2xl border-b border-mist bg-white p-2 shadow-sm sm:static sm:gap-2 sm:p-4 sm:shadow-none">
           <h2 className="mr-auto hidden font-bold sm:block">Guests <span className="text-sm text-steel">{guests.length}</span></h2>
           <button className="btn btn-primary gap-1" onClick={() => setModal({ type: 'guest' })}>
             <Plus size={16} />Add guest
@@ -257,7 +261,7 @@ export default function EventDetail() {
           </Dropdown>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-b border-mist p-3 sm:p-4">
+        <div className="guest-search sticky z-10 flex flex-wrap items-center gap-2 border-b border-mist bg-white p-3 sm:p-4">
           <div className="w-full sm:w-72"><SearchField value={search} onChange={setSearch} placeholder="Name, phone or ID" /></div>
           {['all', 'arrived', 'pending'].map((k) => (
             <button key={k} onClick={() => setFilter(k)} className={`min-h-10 rounded-full px-2 sm:px-3 text-sm font-medium capitalize ${filter === k ? 'bg-ink text-mist-50' : 'bg-mist-100 text-steel-dark hover:bg-mist'}`}>{k === 'pending' ? 'Not arrived' : k}</button>
@@ -274,7 +278,7 @@ export default function EventDetail() {
           <button onClick={downloadTemplate} className="ml-auto text-sm text-teal-dark hover:underline">CSV template</button>
         </div>
 
-        <div className="overflow-x-auto">
+        <div>
           <table className="guest-table w-full xl:min-w-[820px] text-left text-sm">
             <thead className="bg-mist-50 text-xs uppercase tracking-wide text-steel">
               <tr>
@@ -284,25 +288,28 @@ export default function EventDetail() {
             </thead>
             <tbody className="divide-y divide-mist">
               {pageGuests.map((g) => (
-                <tr key={g.id} className="guest-row hover:bg-mist-50">
+                <tr key={g.id} className="guest-row hover:bg-mist-50"
+                  data-recent={g.admitted_count > 0 && new Date(g.checked_in_at).getTime() > updatedAt - 300000}>
                   <td className="px-4 py-2"><input type="checkbox" aria-label={`Select ${g.full_name}`} checked={selectedIds.includes(g.id)} onChange={(e) => setSelectedIds((current) => e.target.checked ? [...new Set([...current, g.id])] : current.filter((guestId) => guestId !== g.id))} /></td>
                   <td className="px-4 py-2 font-mono font-semibold">{g.code}</td>
-                  <td className="px-4 py-2 font-medium">{g.full_name}</td>
-                  <td className="px-4 py-2"><span className={`rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${g.card_type === 'double' ? 'bg-teal-light text-teal-dark' : 'bg-mist-100 text-steel-dark'}`}>{g.card_type}</span></td>
+                  <td className="px-4 py-2 font-semibold">
+                    <div className="flex items-center gap-2"><Avatar name={g.full_name} /><span>{g.full_name}</span></div>
+                  </td>
+                  <td className="px-4 py-2"><span className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold capitalize ${g.card_type === 'double' ? 'bg-teal-light text-teal-dark' : 'bg-mist-100 text-steel-dark'}`}>{g.card_type === 'double' ? <Users size={14} /> : <UserRound size={14} />}{g.card_type}</span></td>
                   <td className="px-4 py-2"><span className="block text-xs text-steel xl:hidden">Phone</span>{g.phone || "—"}</td>
                   <td className="px-4 py-2"><span className="block text-xs text-steel xl:hidden">Category</span>{g.category || "—"}</td>
                   <td className="px-4 py-2"><span className="block text-xs text-steel xl:hidden">Table</span>{g.table_no || "—"}</td>
                   <td className="px-4 py-2">
-                    {g.admitted_count > 0
-                      ? <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${g.admitted_count >= g.capacity ? 'bg-ok-light text-ok' : 'bg-warn-light text-ink'}`}>{g.admitted_count}/{g.capacity} in · {fmtTime(g.checked_in_at)}</span>
-                      : <span className="rounded-full bg-mist-100 px-2 py-0.5 text-xs font-semibold text-steel">Pending</span>}
+                    <GuestStatus guest={g} />
                   </td>
                   <td className="whitespace-nowrap px-4 py-2 text-right">
-                    <button className="px-2 text-teal-dark hover:underline" onClick={() => setModal({ type: 'qr', guest: g })}>QR</button>
-                    <button className="px-2 text-teal-dark hover:underline" onClick={() => setModal({ type: 'card', guest: g })}>Card</button>
-                    <button className="px-2 text-teal-dark hover:underline" onClick={() => setModal({ type: 'guest', guest: g })}>Edit</button>
-                    {g.admitted_count > 0 && <button className="px-2 text-amber-700 hover:underline" onClick={async () => (await ask(`Undo check-in for ${g.full_name}?`, 'Undo')) && run('undo', async () => { await api.post(`/admin/guests/${g.id}/undo-checkin`, {}, 'admin'); load(); })}>Undo</button>}
-                    <button className="px-2 text-bad hover:underline" onClick={async () => (await ask(`Delete ${g.full_name}?`, 'Delete')) && run('gdel', async () => { await api.del(`/admin/guests/${g.id}`, 'admin'); load(); })}>Delete</button>
+                    <button className="px-2 text-teal-dark hover:underline" onClick={() => setModal({ type: 'qr', guest: g })}><QrCode size={16} />QR</button>
+                    <button className="px-2 text-teal-dark hover:underline" onClick={() => setModal({ type: 'card', guest: g })}><Ticket size={16} />Card</button>
+                    <Dropdown trigger={<><Ellipsis size={17} /><span className="sr-only">More actions for {g.full_name}</span></>}>
+                    <button className="px-2 text-teal-dark hover:underline" onClick={() => setModal({ type: 'guest', guest: g })}><Pencil />Edit guest</button>
+                    {g.admitted_count > 0 && <button className="px-2 text-amber-700 hover:underline" onClick={async () => (await ask(`Undo check-in for ${g.full_name}?`, 'Undo')) && run('undo', async () => { await api.post(`/admin/guests/${g.id}/undo-checkin`, {}, 'admin'); load(); })}><Undo2 />Undo check-in</button>}
+                    <button className="px-2 text-bad hover:underline" onClick={async () => (await ask(`Delete ${g.full_name}?`, 'Delete')) && run('gdel', async () => { await api.del(`/admin/guests/${g.id}`, 'admin'); load(); })}><Trash2 />Delete guest</button>
+                    </Dropdown>
                   </td>
                 </tr>
               ))}

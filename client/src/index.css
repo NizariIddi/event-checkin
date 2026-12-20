@@ -221,3 +221,23 @@ dialog.popup-editor[open] { animation: none; }
   @keyframes fill-in { from { transform: scaleX(0); } }
   .btn:active:not(:disabled) { transform: scale(.97); }
 }
+
+.guest-search { top: calc(61px + env(safe-area-inset-top)); }
+.guest-toolbar { position: relative; z-index: 11; }
+.guest-row[data-recent="true"] { box-shadow: inset 3px 0 #119a79; background-color: #e6f7f26b; }
+.guest-status { @apply inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold; }
+.guest-row td:last-child > button { @apply inline-flex min-h-10 items-center justify-center gap-1 align-middle font-semibold; }
+.guest-row td:last-child > div { display: inline-block; vertical-align: middle; }
+.guest-row .dropdown { width: 12rem; }
+.guest-row td:last-child .btn { padding: .4rem; min-width: 40px; min-height: 40px; }
+.guest-row .dropdown button { justify-content: flex-start; }
+.guest-row .dropdown .text-bad svg { color: inherit; }
+details[open] summary svg:last-child { transform: rotate(180deg); }
+@media (min-width: 768px) {
+  .guest-search { top: calc(69px + env(safe-area-inset-top)); }
+}
+@media (min-width: 1280px) {
+  .guest-table td, .guest-table th { padding-inline: .5rem; overflow-wrap: anywhere; }
+  .guest-row td:nth-child(2), .guest-row td:nth-child(5) { min-width: 6rem; }
+  .guest-row td:nth-child(8) { min-width: 8rem; }
+}
