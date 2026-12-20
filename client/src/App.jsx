@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { useLayoutEffect } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { adminSession } from "./api.js";
 import Landing from "./pages/Landing.jsx";
 import AdminLogin from "./pages/AdminLogin.jsx";
@@ -11,8 +12,13 @@ import Scanner from "./pages/Scanner.jsx";
 const AdminOnly = ({ children }) =>
   adminSession.get() ? children : <Navigate to="/admin/login" replace />;
 
-
 export default function App() {
+  const { pathname } = useLocation();
+  const navigation = useNavigationType();
+  useLayoutEffect(() => {
+    if (navigation !== "POP") window.scrollTo(0, 0);
+  }, [pathname, navigation]);
+
   return (
     <Routes>
       <Route path="/" element={<Landing />} />

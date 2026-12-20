@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, fmtTime, scannerSession } from "../api.js";
+import { BackLink, LogoutButton } from "../components/Navigation.jsx";
 import Camera from "../components/Camera.jsx";
 import { beep } from "../beep.js";
 
@@ -251,26 +252,18 @@ export default function Scanner() {
 
   return (
     <div className="mx-auto flex min-h-screen min-h-[100svh] max-w-md sm:max-w-xl flex-col bg-mist-50">
-      <header className="bg-teal px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] text-white">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs uppercase tracking-widest text-white/80">
-              Check-in
-            </p>
-            <h1 className="truncate font-display text-xl font-bold">
-              {info?.name || session.eventName}
-            </h1>
-          </div>
-          <button
-            className="rounded-md border border-white/40 px-3 py-1.5 text-sm font-medium text-white"
-            onClick={() => {
-              scannerSession.clear();
-              nav(`/e/${session.accessToken}`);
-            }}
-          >
-            Log out
-          </button>
-        </div>
+      <nav aria-label="Scanner" className="flex items-center justify-between bg-white px-3 pb-2 pt-[max(.5rem,env(safe-area-inset-top))]">
+        <BackLink>Home</BackLink>
+        <LogoutButton onClick={() => {
+          scannerSession.clear();
+          nav(`/e/${session.accessToken}`, { replace: true });
+        }} />
+      </nav>
+      <header className="bg-teal p-4 text-white">
+        <p className="text-xs uppercase tracking-widest text-white/80">Check-in</p>
+        <h1 className="truncate font-display text-xl font-bold">
+          {info?.name || session.eventName}
+        </h1>
         {info && (
           <div className="mt-3">
             <div className="flex justify-between text-sm">

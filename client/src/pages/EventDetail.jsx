@@ -815,13 +815,13 @@ export default function EventDetail() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'guest_import_template.csv'; a.click();
   };
 
-  if (error) return <AdminLayout back={{ to: '/admin', label: 'All events' }}><p className="rounded-lg bg-bad-light p-3 text-bad">{error}</p></AdminLayout>;
+  if (error) return <AdminLayout eventName={event?.name}><p className="rounded-lg bg-bad-light p-3 text-bad">{error}</p></AdminLayout>;
   if (!event) return <AdminLayout><p className="text-steel">Loading…</p></AdminLayout>;
 
   const pct = event.total_guests ? Math.round((event.arrived / event.total_guests) * 100) : 0;
 
   return (
-    <AdminLayout back={{ to: '/admin', label: 'All events' }}>
+    <AdminLayout eventName={event?.name}>
       {/* Header */}
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>

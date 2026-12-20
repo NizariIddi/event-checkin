@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { adminSession, scannerSession } from "../api.js";
+import { NavIcon } from "../components/Navigation.jsx";
 import Brand from "../components/Brand.jsx";
 
 function Ticket() {
@@ -23,6 +25,8 @@ function Ticket() {
 
 export default function Landing() {
   const navigate = useNavigate();
+  const admin = adminSession.get();
+  const scanner = scannerSession.get();
   const [invalid, setInvalid] = useState(false);
 
   function openEvent(event) {
@@ -55,7 +59,18 @@ export default function Landing() {
             <button className="btn btn-primary mt-4 w-full">Continue <span aria-hidden="true">→</span></button>
           </form>
         </section>
-        <Link className="mt-6 inline-block text-sm font-semibold text-teal-dark hover:underline" to="/admin/login">Admin sign in</Link>
+        <nav aria-label="Quick links" className="mt-4 flex flex-wrap justify-center gap-2">
+          {scanner && (
+            <Link to="/scan" className="nav-action bg-white text-teal-dark shadow-sm hover:bg-teal-light">
+              <NavIcon name="scan" />
+              Resume scanner
+            </Link>
+          )}
+          <Link className="nav-action text-teal-dark hover:bg-white" to={admin ? "/admin" : "/admin/login"}>
+            {admin ? "My events" : "Admin sign in"}
+            <NavIcon name="next" />
+          </Link>
+        </nav>
       </div>
     </main>
   );

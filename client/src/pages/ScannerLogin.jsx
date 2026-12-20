@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, fmtDate, scannerSession } from '../api.js';
+import { BackLink } from '../components/Navigation.jsx';
 import Brand from '../components/Brand.jsx';
 
 export default function ScannerLogin() {
@@ -52,6 +53,7 @@ export default function ScannerLogin() {
             </form>
           )}
         </div>
+        <div className="mt-4 text-center"><BackLink /></div>
       </div>
     </div>
   );
