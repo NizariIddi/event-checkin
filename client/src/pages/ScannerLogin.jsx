@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, fmtDate, scannerSession } from '../api.js';
+import { BackLink } from '../components/Navigation.jsx';
 import Brand from '../components/Brand.jsx';
 
 export default function ScannerLogin() {
@@ -28,10 +29,10 @@ export default function ScannerLogin() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-teal p-5">
-      <div className="mx-auto w-full max-w-sm">
-        <div className="mb-6 text-center text-white"><Brand /></div>
-        <div className="rounded-lg bg-mist-50 p-6">
+    <div className="entry">
+      <div className="mx-auto w-full max-w-md">
+        <div className="mb-6 text-center text-teal-dark"><Brand /></div>
+        <div className="entry-panel">
           {fatal ? (
             <div className="text-center"><h1 className="text-xl font-bold">Link unavailable</h1><p className="mt-2 text-sm text-steel">{fatal}. Please contact the organiser.</p></div>
           ) : !event ? (
@@ -45,13 +46,14 @@ export default function ScannerLogin() {
               </div>
               {error && <p className="rounded-md bg-bad-light p-2 text-center text-sm text-bad">{error}</p>}
               <div>
-                <label className="label">Enter PIN</label>
-                <input className="input text-center font-mono text-2xl tracking-[0.4em]" inputMode="numeric" autoComplete="one-time-code" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} autoFocus />
+                <label htmlFor="pin" className="label">Enter PIN</label>
+                <input id="pin" className="input text-center font-mono text-2xl tracking-[0.4em]" inputMode="numeric" autoComplete="one-time-code" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} autoFocus />
               </div>
               <button className="btn btn-primary w-full py-3 text-base" disabled={busy || pin.length < 4}>{busy ? 'Checking…' : 'Open scanner'}</button>
             </form>
           )}
         </div>
+        <div className="mt-4 text-center"><BackLink /></div>
       </div>
     </div>
   );

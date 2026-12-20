@@ -1,30 +1,26 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useLayoutEffect } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { adminSession } from "./api.js";
-import Brand from "./components/Brand.jsx";
+import Landing from "./pages/Landing.jsx";
 import AdminLogin from "./pages/AdminLogin.jsx";
 import Events from "./pages/Events.jsx";
 import EventDetail from "./pages/EventDetail.jsx";
 import PrintSheet from "./pages/PrintSheet.jsx";
 import ScannerLogin from "./pages/ScannerLogin.jsx";
-import Scanner from "./pages/Scanner.jsx";
+import { Loading } from "./components/UI.jsx";
+
+const Scanner = lazy(() => import("./pages/Scanner.jsx"));
 
 const AdminOnly = ({ children }) =>
   adminSession.get() ? children : <Navigate to="/admin/login" replace />;
 
-function Landing() {
-  return (
-    <div className="grid min-h-screen place-items-center bg-teal p-6 text-center text-white">
-      <div>
-        <Brand className="text-2xl text-white" />
-        <p className="mt-3 text-sm text-white/80">
-          Please open the event link you were given.
-        </p>
-      </div>
-    </div>
-  );
-}
-
 export default function App() {
+  const { pathname } = useLocation();
+  const navigation = useNavigationType();
+  useLayoutEffect(() => {
+    if (navigation !== "POP") window.scrollTo(0, 0);
+  }, [pathname, navigation]);
+
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
@@ -57,7 +53,7 @@ export default function App() {
       />
       
       <Route path="/e/:token" element={<ScannerLogin />} />
-      <Route path="/scan" element={<Scanner />} />
+      <Route path="/scan" element={<Suspense fallback={<Loading />}><Scanner /></Suspense>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

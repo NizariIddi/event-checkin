@@ -1,3 +1,4 @@
+import { FeedbackProvider } from "./components/UI.jsx";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -6,6 +7,6 @@ import "./index.css";
 
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>
-    <App />
+    <FeedbackProvider><App /></FeedbackProvider>
   </BrowserRouter>,
 );

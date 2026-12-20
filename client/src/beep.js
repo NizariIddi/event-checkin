@@ -1,38 +1,44 @@
-// Plays the beep sound file: client/public/beep.wav  (served at /beep.wav)
-// To use your own sound, replace that file (keep the name) or change BEEP_URL below.
-const BEEP_URL = '/beep.wav';
+import { useEffect, useRef } from 'react';
 
-const audio = new Audio(BEEP_URL);
-audio.preload = 'auto';
-audio.volume = 1;
-audio.load();
+// Audio must be unlocked by a gesture on mobile. The visual result always works.
+export function useScannerFeedback() {
+  const audio = useRef(null);
+  useEffect(() => {
+    function unlock() {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return;
+      try {
+        audio.current ??= new Context();
+        if (audio.current.state === 'suspended') audio.current.resume().catch(() => {});
+      } catch { /* Device audio unavailable */ }
+    }
+    const events = ['pointerdown', 'keydown', 'click'];
+    events.forEach(event => document.addEventListener(event, unlock));
+    return () => {
+      events.forEach(event => document.removeEventListener(event, unlock));
+      audio.current?.close().catch(() => {});
+      audio.current = null;
+    };
+  }, []);
 
-// Browsers only allow sound after the first touch/click, so "unlock" it then.
-let unlocked = false;
-function unlock() {
-  if (unlocked) return;
-  audio.muted = true;
-  const p = audio.play();
-  const done = () => { audio.pause(); audio.currentTime = 0; audio.muted = false; unlocked = true; };
-  if (p && p.then) p.then(done).catch(() => { audio.muted = false; });
-  else done();
+  return status => {
+    const admitted = status === 'checked_in';
+    const valid = status === 'ok' || status === 'partial';
+    const tones = admitted ? [660, 990] : valid ? [740] : [330, 220];
+    try { navigator.vibrate?.(admitted ? [65, 45, 65] : valid ? 60 : [180, 60, 180]); } catch { /* Optional haptics */ }
+    const ctx = audio.current;
+    if (ctx?.state !== 'running') return;
+    tones.forEach((frequency, i) => {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const t = ctx.currentTime + i * 0.15;
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.exponentialRampToValueAtTime(0.22, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      oscillator.connect(gain).connect(ctx.destination);
+      oscillator.start(t);
+      oscillator.stop(t + 0.15);
+    });
+  };
 }
-['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((e) =>
-  document.addEventListener(e, unlock, { passive: true })
-);
-
-export function beep() {
-  try {
-    audio.muted = false;
-    audio.volume = 1;
-    audio.currentTime = 0;
-    const p = audio.play();
-    if (p && p.catch) p.catch((e) => console.warn('Beep was blocked or the file was not found:', e));
-  } catch (e) {
-    console.warn('Beep failed:', e);
-  }
-  try { navigator.vibrate?.(120); } catch { /* ignore */ }
-}
-
-// For testing: open the browser console (F12) and type  testBeep()
-window.testBeep = beep;

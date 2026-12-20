@@ -1,8 +1,10 @@
+import { Check, Wifi, WifiOff, ScanLine, Keyboard, LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, fmtTime, scannerSession } from "../api.js";
+import { BackLink, LogoutButton } from "../components/Navigation.jsx";
 import Camera from "../components/Camera.jsx";
-import { beep } from "../beep.js";
+import { useScannerFeedback } from "../beep.js";
 
 const THEMES = {
   ok: { bg: "bg-ok", fg: "text-white", icon: "✓", title: "Valid invitation" },
@@ -49,7 +51,7 @@ const Row = ({ label, value }) =>
 
 const people = (n) => `${n} ${n === 1 ? "person" : "people"}`;
 
-function ResultScreen({ result, count, setCount, busy, onConfirm, onNext }) {
+function ResultScreen({ result, count, setCount, busy, error, onConfirm, onNext }) {
   const t = THEMES[result.status];
   const g = result.guest;
   const canAdmit = result.status === "ok" || result.status === "partial";
@@ -60,8 +62,8 @@ function ResultScreen({ result, count, setCount, busy, onConfirm, onNext }) {
     >
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
         <div className="pt-4 text-center">
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full border-4 border-current text-3xl font-bold">
-            {t.icon}
+          <div key={result.status} className="scan-result mx-auto grid h-16 w-16 place-items-center rounded-full border-4 border-current text-3xl font-bold">
+            {t.icon === "✓" ? <Check size={38} strokeWidth={3} /> : t.icon}
           </div>
           <h1 className="mt-3 font-display text-3xl font-bold leading-tight">
             {t.title}
@@ -82,7 +84,7 @@ function ResultScreen({ result, count, setCount, busy, onConfirm, onNext }) {
               <p className="font-display text-2xl font-bold">
                 {result.status === "already"
                   ? `All ${g.capacity} spot${g.capacity > 1 ? "s" : ""} used`
-                  : `Admit up to ${g.remaining}`}
+                  : result.status === "checked_in" ? "Entry confirmed" : `Admit up to ${g.remaining}`}
               </p>
               {g.capacity > 1 && (
                 <p className="text-sm opacity-90">
@@ -156,6 +158,7 @@ function ResultScreen({ result, count, setCount, busy, onConfirm, onNext }) {
         )}
 
         <div className="mt-auto space-y-3 pb-[env(safe-area-inset-bottom)] pt-6">
+          {error && <p role="alert" className="rounded-lg bg-white p-3 text-bad">{error}</p>}
           {canAdmit && (
             <button
               onClick={onConfirm}
@@ -166,6 +169,7 @@ function ResultScreen({ result, count, setCount, busy, onConfirm, onNext }) {
             </button>
           )}
           <button
+            disabled={busy}
             onClick={onNext}
             className={`w-full rounded-lg py-4 text-lg font-bold ${canAdmit ? "bg-black/15" : "bg-teal text-white"}`}
           >
@@ -180,6 +184,9 @@ function ResultScreen({ result, count, setCount, busy, onConfirm, onNext }) {
 export default function Scanner() {
   const nav = useNavigate();
   const session = scannerSession.get();
+  const feedback = useScannerFeedback();
+  const [recent, setRecent] = useState([]);
+  const [online, setOnline] = useState(navigator.onLine);
   const [info, setInfo] = useState(null);
   const [tab, setTab] = useState("scan");
   const [result, setResult] = useState(null);
@@ -195,7 +202,19 @@ export default function Scanner() {
       .catch(() => {});
   useEffect(() => {
     if (!session) nav("/", { replace: true });
-    else loadInfo();
+    else {
+      loadInfo();
+      const sync = () => {
+        setOnline(navigator.onLine);
+        if (navigator.onLine) loadInfo();
+      };
+      window.addEventListener('online', sync);
+      window.addEventListener('offline', sync);
+      return () => {
+        window.removeEventListener('online', sync);
+        window.removeEventListener('offline', sync);
+      };
+    }
   }, []);
   if (!session) return null;
 
@@ -206,7 +225,7 @@ export default function Scanner() {
       setCount(1);
       const r = await api.post("/scan/lookup", { code }, "scanner");
       setResult(r);
-      if (r.status === "ok" || r.status === "partial") beep(); // green screen -> beep
+      feedback(r.status);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -215,6 +234,7 @@ export default function Scanner() {
   };
 
   const confirm = async () => {
+    setError("");
     setBusy(true);
     try {
       const r = await api.post(
@@ -223,7 +243,11 @@ export default function Scanner() {
         "scanner",
       );
       setResult(r);
-      if (r.status === "checked_in") beep(); // green "Checked in" screen -> beep
+      feedback(r.status);
+      if (r.status === "checked_in") {
+        const entry = { name: r.guest.full_name, count: r.admitted_now, time: new Date().toISOString() };
+        setRecent(list => [entry, ...list].slice(0, 5));
+      }
       loadInfo();
     } catch (e) {
       setError(e.message);
@@ -250,27 +274,24 @@ export default function Scanner() {
   const pct = info?.total ? Math.round((info.arrived / info.total) * 100) : 0;
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-mist-50">
-      <header className="bg-teal px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] text-white">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs uppercase tracking-widest text-white/80">
-              Check-in
-            </p>
-            <h1 className="truncate font-display text-xl font-bold">
-              {info?.name || session.eventName}
-            </h1>
-          </div>
-          <button
-            className="rounded-md border border-white/40 px-3 py-1.5 text-sm font-medium text-white"
-            onClick={() => {
-              scannerSession.clear();
-              nav(`/e/${session.accessToken}`);
-            }}
-          >
-            Log out
-          </button>
+    <div className="mx-auto flex min-h-screen min-h-[100svh] max-w-md sm:max-w-xl flex-col bg-mist-50">
+      <nav aria-label="Scanner" className="flex items-center justify-between bg-white px-3 pb-2 pt-[max(.5rem,env(safe-area-inset-top))]">
+        <BackLink>Home</BackLink>
+        <LogoutButton onClick={() => {
+          scannerSession.clear();
+          nav(`/e/${session.accessToken}`, { replace: true });
+        }} />
+      </nav>
+      <header className="bg-teal p-4 text-white">
+        <div className="flex items-center justify-between">
+          <p className="text-xs uppercase tracking-widest text-white/80">Check-in</p>
+          <span role="status" className="flex items-center gap-1.5 rounded-full bg-black/20 px-2 py-1 text-xs font-semibold">
+            {online ? <Wifi size={14} /> : <WifiOff size={14} />}{online ? "Online" : "Offline"}
+          </span>
         </div>
+        <h1 className="truncate font-display text-xl font-bold">
+          {info?.name || session.eventName}
+        </h1>
         {info && (
           <div className="mt-3">
             <div className="flex justify-between text-sm">
@@ -301,9 +322,10 @@ export default function Scanner() {
               setTab(k);
               setError("");
             }}
-            className={`py-3 ${tab === k ? "border-b-2 border-teal text-ink" : "text-steel"}`}
+            aria-pressed={tab === k}
+            className={`flex items-center justify-center gap-2 py-3 ${tab === k ? "border-b-2 border-teal text-ink" : "text-steel"}`}
           >
-            {label}
+            {k === "scan" ? <ScanLine size={18} /> : <Keyboard size={18} />}{label}
           </button>
         ))}
       </div>
@@ -315,7 +337,10 @@ export default function Scanner() {
           </p>
         )}
 
-        {tab === "scan" && !result && <Camera onCode={lookup} />}
+        {tab === "scan" && !result && (
+          busy ? <p role="status" className="flex min-h-[260px] items-center justify-center gap-2 text-teal"><LoaderCircle className="animate-spin" />Checking invitation…</p>
+            : <Camera onCode={lookup} />
+        )}
 
         {tab === "manual" && (
           <form
@@ -349,6 +374,20 @@ export default function Scanner() {
             </button>
           </form>
         )}
+        {recent.length > 0 && (
+          <section className="card mt-6 p-4">
+            <h2 className="text-sm font-bold">Recent check-ins on this device</h2>
+            <ul className="divide-y divide-mist">
+              {recent.map(entry => (
+                <li key={entry.time} className="flex items-center gap-2 py-3 text-sm">
+                  <Check size={18} className="shrink-0 text-ok" />
+                  <span className="min-w-0 flex-1 truncate font-medium">{entry.name}</span>
+                  <span className="text-xs text-steel">{people(entry.count)} · {fmtTime(entry.time)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
 
       {result && (
@@ -357,6 +396,7 @@ export default function Scanner() {
           count={count}
           setCount={setCount}
           busy={busy}
+          error={error}
           onConfirm={confirm}
           onNext={next}
         />

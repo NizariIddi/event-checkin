@@ -27,10 +27,11 @@ export default function EventForm({
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!f.name.trim()) { setError("Enter an event name."); return; }
     setBusy(true);
     setError("");
     try {
-      await onSubmit(f);
+      await onSubmit({ ...f, name: f.name.trim() });
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -38,77 +39,77 @@ export default function EventForm({
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-4">
       {error && (
-        <p className="rounded-lg bg-bad-light p-2 text-sm text-bad">{error}</p>
+        <p role="alert" className="rounded-lg bg-bad-light p-2 text-sm text-bad">{error}</p>
       )}
       <div>
-        <label className="label">Event name *</label>
+        <label htmlFor="event-name" className="label">Event name *</label>
         <input
           className="input"
-          value={f.name}
+          id="event-name" value={f.name}
           onChange={set("name")}
           required
-          autoFocus
+          data-initial-focus
         />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="label">Date *</label>
+          <label htmlFor="event-event_date" className="label">Date *</label>
           <input
             type="date"
             className="input"
-            value={f.event_date}
+            id="event-event_date" value={f.event_date}
             onChange={set("event_date")}
             required
           />
         </div>
         <div>
-          <label className="label">Venue</label>
+          <label htmlFor="event-venue" className="label">Venue</label>
           <input
             className="input"
-            value={f.venue || ""}
+            id="event-venue" value={f.venue || ""}
             onChange={set("venue")}
           />
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="label">Host name</label>
+          <label htmlFor="event-host_name" className="label">Host name</label>
           <input
             className="input"
-            value={f.host_name || ""}
+            id="event-host_name" value={f.host_name || ""}
             onChange={set("host_name")}
           />
         </div>
         <div>
-          <label className="label">Host phone</label>
+          <label htmlFor="event-host_phone" className="label">Host phone</label>
           <input
             className="input"
-            value={f.host_phone || ""}
+            type="tel" id="event-host_phone" value={f.host_phone || ""}
             onChange={set("host_phone")}
           />
         </div>
       </div>
       <div>
-        <label className="label">Host email</label>
+        <label htmlFor="event-host_email" className="label">Host email</label>
         <input
           type="email"
           className="input"
-          value={f.host_email || ""}
+          id="event-host_email" value={f.host_email || ""}
           onChange={set("host_email")}
         />
       </div>
       <div>
-        <label className="label">Notes</label>
+        <label htmlFor="event-notes" className="label">Notes</label>
         <textarea
           rows={2}
           className="input"
-          value={f.notes || ""}
+          id="event-notes" value={f.notes || ""}
           onChange={set("notes")}
         />
       </div>
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="popup-actions">
         <button type="button" className="btn btn-secondary" onClick={onCancel}>
           Cancel
         </button>
